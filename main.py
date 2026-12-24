@@ -9,18 +9,22 @@ import config
 from models.point import Point
 from models.square import Square
 from operations.runge_kutta import RungeKutta
+from operations.simulation import Simulation
 from operations.velocity_field import VelocityField
 from operations.verification import SolutionCheck
 from operations.visualization import Visualization
 
 
-def check_center(solver: RungeKutta, center: Point):
-    """Рассчитать движение центра и оценить порядок сходимости при делении шага пополам."""
+def check_center(solver: RungeKutta, center: Point, simulation: Simulation):
+    """Оценить порядок сходимости по траектории центра."""
     print("\nПроверка движения центра квадрата")
     previous_error = None
     for factor in (1, 2, 4):
         steps = config.NUM_STEPS * factor
-        path = solver.integrate(center, config.START_TIME, config.END_TIME, steps)
+        if factor == 1 and center in simulation.paths:
+            path = simulation.paths[center]
+        else:
+            path = solver.integrate(center, config.START_TIME, config.END_TIME, steps)
         check = SolutionCheck(path)
         errors = check.errors()
         max_error = max(errors)
@@ -41,6 +45,22 @@ def check_center(solver: RungeKutta, center: Point):
         previous_error = max_error
 
 
+def describe_motion(simulation: Simulation):
+    """Проверить все траектории и вывести размеры прямоугольника."""
+    print(f"\nКоличество траекторий — {len(simulation.paths)}")
+    max_error = 0.0
+    for path in simulation.paths.values():
+        errors = SolutionCheck(path).errors()
+        max_error = max(max_error, max(errors))
+    print(f"Максимальная ошибка по всем точкам и моментам сетки — {max_error:.6e}")
+
+    print("  Время     Ширина     Высота    Площадь")
+    for time in (config.START_TIME, *config.SNAPSHOT_TIMES):
+        width, height = simulation.size_at(time)
+        area = width * height
+        print(f"{time:7.2f} {width:10.5f} {height:10.5f} {area:10.5f}")
+
+
 def main():
     print("Теория упругости. Движение и деформация плоского тела")
     print(f"Вариант № {config.VARIANT}")
@@ -57,7 +77,11 @@ def main():
 
     field = VelocityField(config.a, config.b)
     solver = RungeKutta(field, config.BUTCHER_TABLE)
-    check_center(solver, center)
+    simulation = Simulation(
+        square, solver, config.START_TIME, config.END_TIME, config.NUM_STEPS
+    )
+    check_center(solver, center, simulation)
+    describe_motion(simulation)
 
     # Сохраняем рисунок рядом с программой независимо от папки запуска.
     results = Path(__file__).resolve().parent / "results"

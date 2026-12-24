@@ -1,6 +1,6 @@
 """История движения одной материальной точки."""
 
-from math import isfinite
+from math import isclose, isfinite
 
 from models.point import Point
 
@@ -19,6 +19,13 @@ class Trajectory:
         if not isfinite(time) or time <= last_time:
             raise ValueError("Время должно быть конечным и строго возрастать.")
         self._samples.append((time, point))
+
+    def position_at(self, time: float) -> Point:
+        """Найти рассчитанный узел с учётом округления чисел в Python."""
+        for t, point in self._samples:
+            if isclose(t, time, rel_tol=0, abs_tol=1e-12):
+                return point
+        raise ValueError(f"Момент t = {time} отсутствует на сетке расчёта.")
 
     @property
     def samples(self):
