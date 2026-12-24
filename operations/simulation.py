@@ -20,6 +20,9 @@ class Simulation:
             self.paths[start] = solver.integrate(
                 start, start_time, end_time, num_steps
             )
+        # У всех точек одна сетка времени. Берём её из первой траектории.
+        first_path = self.paths[self.boundary[0]]
+        self.times = [t for t, _ in first_path.samples]
 
     def boundary_at(self, time: float) -> list[Point]:
         """Обойти границу в том же порядке, что и в начальный момент."""

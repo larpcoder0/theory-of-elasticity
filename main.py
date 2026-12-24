@@ -86,9 +86,16 @@ def main():
     # Сохраняем рисунок рядом с программой независимо от папки запуска.
     results = Path(__file__).resolve().parent / "results"
     results.mkdir(exist_ok=True)
-    figure = Visualization.initial_square(square)
-    figure.savefig(results / "initial_square.png", dpi=300)
-    print("График сохранён в results/initial_square.png")
+    times = (config.START_TIME, *config.SNAPSHOT_TIMES)
+    figures = {
+        "initial_square.png": Visualization.initial_square(square),
+        "trajectories.png": Visualization.trajectories(square, simulation),
+        "deformation.png": Visualization.deformation(simulation),
+        "snapshots.png": Visualization.snapshots(simulation, times),
+    }
+    for filename, figure in figures.items():
+        figure.savefig(results / filename, dpi=300)
+        print(f"График сохранён в results/{filename}")
     # В режиме Agg доступно только сохранение в файл.
     if plt.get_backend().lower() != "agg":
         plt.show()
