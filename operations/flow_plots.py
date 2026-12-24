@@ -2,7 +2,9 @@
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import MultipleLocator
 
+from models.trajectory import Trajectory
 from operations.simulation import Simulation
 from operations.streamlines import Streamlines
 from operations.velocity_field import VelocityField
@@ -73,4 +75,33 @@ class FlowPlots:
         self.draw_boundary(right, time)
         fig.legend(*left.get_legend_handles_labels(), loc="outside lower center",
                    frameon=False)
+        return fig
+
+    def comparison(self, path: Trajectory, time: float):
+        """Сопоставить движение центра с линией тока через его положение в момент time."""
+        point = path.position_at(time)
+        line = Streamlines(self.field, time).through(point, self.limits)
+        track = coordinates([p for _, p in path.samples])
+        fig, (full, detail) = plt.subplots(1, 2, figsize=(9.6, 7.6), layout="constrained")
+        fig.suptitle("Траектория центра и линия тока", fontsize=16)
+        full.set_title("Общая область движения")
+        prepare_axes(full, self.limits)
+        detail.set_title(f"Окрестность точки $P$ при $t = {time:g}$")
+        zoom = ((point.x1 - 1.35, point.x1 + 1.35), (point.x2 - 2.15, point.x2 + 2.15))
+        prepare_axes(detail, zoom)
+        for axis in (detail.xaxis, detail.yaxis):
+            axis.set_major_locator(MultipleLocator(0.5))
+
+        for ax in (full, detail):
+            ax.plot(*track, color=BLUE, lw=2.4, label="Траектория центра")
+            ax.plot(*line, "--", color=TEAL, lw=2, label=f"Линия тока при $t = {time:g}$")
+            ax.scatter(point.x1, point.x2, color=ORANGE, edgecolor="white", s=65,
+                       zorder=4, label="Общая точка $P$")
+            ax.annotate("$P$", (point.x1, point.x2), xytext=(-17, -10),
+                        textcoords="offset points", color=ORANGE, fontsize=12)
+            for t, p in (path.samples[0], path.samples[-1]):
+                ax.annotate(f"$t = {t:g}$", (p.x1, p.x2), xytext=(5, 6),
+                            textcoords="offset points", color=BLUE)
+        fig.legend(*full.get_legend_handles_labels(), loc="outside lower center",
+                   ncols=3, frameon=False)
         return fig

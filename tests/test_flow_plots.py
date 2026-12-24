@@ -63,3 +63,34 @@ class FlowPlotTests(unittest.TestCase):
                 self.assertEqual(ax.get_aspect(), 1)
             self.assertGreater(len(right.lines), 1)
             np.testing.assert_allclose(left.lines[0].get_xydata(), right.lines[-1].get_xydata())
+
+    def test_comparison_uses_same_particle_and_time(self):
+        path = self.motion.paths[Point(*config.CENTER)]
+        for time in config.SNAPSHOT_TIMES:
+            fig = self.plots.comparison(path, time)
+            self.addCleanup(plt.close, fig)
+            p = path.position_at(time)
+            expected = [(q.x1, q.x2) for _, q in path.samples]
+            for ax in fig.axes:
+                track, line = ax.lines
+                np.testing.assert_allclose(track.get_xydata(), expected)
+                x, y = line.get_data()
+                self.assertTrue(np.any((x == p.x1) & (y == p.x2)))
+                np.testing.assert_allclose(ax.collections[0].get_offsets(), [[p.x1, p.x2]])
+
+    def test_tangent_and_separation_at_selected_time(self):
+        path = self.motion.paths[Point(*config.CENTER)]
+        t = 0.6
+        fig = self.plots.comparison(path, t)
+        self.addCleanup(plt.close, fig)
+        p = path.position_at(t)
+        before, after = path.position_at(0.59), path.position_at(0.61)
+        slope = (after.x2 - before.x2) / (after.x1 - before.x1)
+        v1, v2 = self.field.velocity(t, (p.x1, p.x2))
+        self.assertAlmostEqual(slope, v2 / v1, delta=0.0002)
+        x, y = fig.axes[0].lines[1].get_data()
+        # Сравниваем высоты при одной абсциссе, независимо от параметра линии.
+        height = np.interp(path.end.x1, x, y)
+        exact = p.x2 * (path.end.x1 / p.x1) ** (-np.cos(2 * t) / t)
+        self.assertAlmostEqual(height, exact, delta=0.0001)
+        self.assertAlmostEqual(path.end.x2 - height, 1.78887, delta=0.0001)

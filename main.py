@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import config
 from models.point import Point
 from models.square import Square
+from models.trajectory import Trajectory
 from operations.flow_plots import FlowPlots
 from operations.runge_kutta import RungeKutta
 from operations.simulation import Simulation
@@ -16,16 +17,16 @@ from operations.verification import SolutionCheck
 from operations.visualization import Visualization
 
 
-def check_center(solver: RungeKutta, center: Point, simulation: Simulation):
+def check_center(solver: RungeKutta, center_path: Trajectory):
     """Оценить порядок сходимости по траектории центра."""
     print("\nПроверка движения центра квадрата")
     previous_error = None
     for factor in (1, 2, 4):
         steps = config.NUM_STEPS * factor
-        if factor == 1 and center in simulation.paths:
-            path = simulation.paths[center]
+        if factor == 1:
+            path = center_path
         else:
-            path = solver.integrate(center, config.START_TIME, config.END_TIME, steps)
+            path = solver.integrate(center_path.start, config.START_TIME, config.END_TIME, steps)
         check = SolutionCheck(path)
         errors = check.errors()
         max_error = max(errors)
@@ -81,8 +82,17 @@ def main():
     simulation = Simulation(
         square, solver, config.START_TIME, config.END_TIME, config.NUM_STEPS
     )
-    check_center(solver, center, simulation)
+    center_path = simulation.paths.get(center)
+    if center_path is None:  # При нечётном числе делений центр лежит между узлами.
+        center_path = solver.integrate(center, config.START_TIME, config.END_TIME, config.NUM_STEPS)
+    check_center(solver, center_path)
     describe_motion(simulation)
+
+    time = config.COMPARISON_TIME
+    point = center_path.position_at(time)
+    v1, v2 = field.velocity(time, (point.x1, point.x2))
+    print(f"\nПри t = {time:g} центр находится в P = ({point.x1:.6f}, {point.x2:.6f})")
+    print(f"Скорость в P задаёт общую касательную — ({v1:.6f}, {v2:.6f})")
 
     # Сохраняем рисунки рядом с программой независимо от папки запуска.
     results = Path(__file__).resolve().parent / "results"
@@ -98,6 +108,7 @@ def main():
     }
     for time in config.SNAPSHOT_TIMES:
         figures[f"flow_{time:g}.png"] = flow.pair(time)
+    figures["comparison.png"] = flow.comparison(center_path, config.COMPARISON_TIME)
     for filename, figure in figures.items():
         figure.savefig(results / filename, dpi=300)
         print(f"График сохранён в results/{filename}")
