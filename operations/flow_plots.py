@@ -4,8 +4,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from operations.simulation import Simulation
+from operations.streamlines import Streamlines
 from operations.velocity_field import VelocityField
-from operations.visualization import BLUE, ORANGE, coordinates, motion_limits, prepare_axes
+from operations.visualization import (
+    BLUE, ORANGE, TEAL, coordinates, motion_limits, prepare_axes,
+)
 
 
 class FlowPlots:
@@ -46,5 +49,28 @@ class FlowPlots:
             ax.set_title(f"$t = {time:g}$")
             self.draw_velocity(ax, time)
         fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center",
+                   frameon=False)
+        return fig
+
+    def pair(self, time: float):
+        """Показать поле и линии тока при одном и том же времени."""
+        fig, (left, right) = plt.subplots(1, 2, figsize=(9, 7.6), layout="constrained")
+        fig.suptitle(f"Движение тела при $t = {time:g}$", fontsize=16)
+        left.set_title("Поле скоростей")
+        self.draw_velocity(left, time)
+        right.set_title("Линии тока")
+        prepare_axes(right, self.limits)
+        lines = Streamlines(self.field, time)
+        for x, y in lines.family(self.limits):
+            right.plot(x, y, color=TEAL, lw=1.2)
+            # Стрелка указывает направление возрастания параметра s.
+            i = len(x) // 2
+            right.annotate(
+                "", xy=(x[i + 1], y[i + 1]), xytext=(x[i - 1], y[i - 1]),
+                arrowprops=dict(arrowstyle="-|>", color=TEAL, mutation_scale=13,
+                                shrinkA=0, shrinkB=0),
+            )
+        self.draw_boundary(right, time)
+        fig.legend(*left.get_legend_handles_labels(), loc="outside lower center",
                    frameon=False)
         return fig

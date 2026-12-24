@@ -84,7 +84,7 @@ def main():
     check_center(solver, center, simulation)
     describe_motion(simulation)
 
-    # Сохраняем рисунок рядом с программой независимо от папки запуска.
+    # Сохраняем рисунки рядом с программой независимо от папки запуска.
     results = Path(__file__).resolve().parent / "results"
     results.mkdir(exist_ok=True)
     times = (config.START_TIME, *config.SNAPSHOT_TIMES)
@@ -96,6 +96,8 @@ def main():
         "snapshots.png": Visualization.snapshots(simulation, times),
         "velocity_fields.png": flow.velocity_fields(config.SNAPSHOT_TIMES),
     }
+    for time in config.SNAPSHOT_TIMES:
+        figures[f"flow_{time:g}.png"] = flow.pair(time)
     for filename, figure in figures.items():
         figure.savefig(results / filename, dpi=300)
         print(f"График сохранён в results/{filename}")

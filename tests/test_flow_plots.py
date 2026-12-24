@@ -52,3 +52,14 @@ class FlowPlotTests(unittest.TestCase):
             border = self.motion.boundary_at(t)
             expected = [(p.x1, p.x2) for p in border + [border[0]]]
             np.testing.assert_allclose(ax.lines[0].get_xydata(), expected)
+
+    def test_pair_has_same_limits_scale_and_contour(self):
+        for time in config.SNAPSHOT_TIMES:
+            fig = self.plots.pair(time)
+            self.addCleanup(plt.close, fig)
+            left, right = fig.axes
+            for ax in fig.axes:
+                self.assertEqual((ax.get_xlim(), ax.get_ylim()), motion_limits(self.motion))
+                self.assertEqual(ax.get_aspect(), 1)
+            self.assertGreater(len(right.lines), 1)
+            np.testing.assert_allclose(left.lines[0].get_xydata(), right.lines[-1].get_xydata())
