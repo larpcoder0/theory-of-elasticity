@@ -6,6 +6,7 @@ from math import cos
 VARIANT = 13
 CENTER = (-4, -5)
 SIDE_LENGTH = 4
+SIDE_DIVISIONS = 8  # Число равных отрезков на каждой стороне квадрата.
 BUTCHER_TABLE = 4
 
 START_TIME = 0.0
