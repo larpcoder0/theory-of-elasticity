@@ -7,6 +7,8 @@ import matplotlib.pyplot as plt
 import config
 from models.point import Point
 from models.square import Square
+from operations.runge_kutta import RungeKutta
+from operations.velocity_field import VelocityField
 from operations.visualization import Visualization
 
 
@@ -23,6 +25,13 @@ def main():
     square = Square(center, config.SIDE_LENGTH, config.SIDE_DIVISIONS)
     for name, point in zip("ABCD", square.vertices):
         print(f"{name} = ({point.x1:g}, {point.x2:g})")
+
+    field = VelocityField(config.a, config.b)
+    solver = RungeKutta(field, config.BUTCHER_TABLE)
+    path = solver.integrate(
+        center, config.START_TIME, config.END_TIME, config.NUM_STEPS
+    )
+    print(f"Центр в конце движения — ({path.end.x1:.9f}, {path.end.x2:.9f})")
 
     # Сохраняем рисунок рядом с программой независимо от папки запуска.
     results = Path(__file__).resolve().parent / "results"
