@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import config
 from models.point import Point
 from models.square import Square
+from operations.flow_plots import FlowPlots
 from operations.runge_kutta import RungeKutta
 from operations.simulation import Simulation
 from operations.velocity_field import VelocityField
@@ -87,11 +88,13 @@ def main():
     results = Path(__file__).resolve().parent / "results"
     results.mkdir(exist_ok=True)
     times = (config.START_TIME, *config.SNAPSHOT_TIMES)
+    flow = FlowPlots(field, simulation)
     figures = {
         "initial_square.png": Visualization.initial_square(square),
         "trajectories.png": Visualization.trajectories(square, simulation),
         "deformation.png": Visualization.deformation(simulation),
         "snapshots.png": Visualization.snapshots(simulation, times),
+        "velocity_fields.png": flow.velocity_fields(config.SNAPSHOT_TIMES),
     }
     for filename, figure in figures.items():
         figure.savefig(results / filename, dpi=300)
