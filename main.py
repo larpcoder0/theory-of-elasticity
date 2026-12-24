@@ -1,5 +1,6 @@
 """Запуск программы моделирования движения плоского тела."""
 
+from math import log2
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -9,7 +10,35 @@ from models.point import Point
 from models.square import Square
 from operations.runge_kutta import RungeKutta
 from operations.velocity_field import VelocityField
+from operations.verification import SolutionCheck
 from operations.visualization import Visualization
+
+
+def check_center(solver: RungeKutta, center: Point):
+    """Рассчитать движение центра и оценить порядок сходимости при делении шага пополам."""
+    print("\nПроверка движения центра квадрата")
+    previous_error = None
+    for factor in (1, 2, 4):
+        steps = config.NUM_STEPS * factor
+        path = solver.integrate(center, config.START_TIME, config.END_TIME, steps)
+        check = SolutionCheck(path)
+        errors = check.errors()
+        max_error = max(errors)
+
+        if factor == 1:
+            exact = check.exact_position(config.END_TIME)
+            peak_time, _ = check.samples[errors.index(max_error)]
+            print(f"Центр в конце движения — ({path.end.x1:.9f}, {path.end.x2:.9f})")
+            print(f"Точное положение       — ({exact.x1:.9f}, {exact.x2:.9f})")
+            print(f"Ошибка в конце движения — {errors[-1]:.6e}")
+            print(f"Максимум ошибки на основной сетке при t = {peak_time:g}")
+            print("  Шагов    Макс. ошибка    Порядок")
+
+        order = "—"
+        if previous_error is not None and previous_error > 0 and max_error > 0:
+            order = f"{log2(previous_error / max_error):.4f}"
+        print(f"{steps:7d}    {max_error:.6e}    {order:>7}")
+        previous_error = max_error
 
 
 def main():
@@ -28,10 +57,7 @@ def main():
 
     field = VelocityField(config.a, config.b)
     solver = RungeKutta(field, config.BUTCHER_TABLE)
-    path = solver.integrate(
-        center, config.START_TIME, config.END_TIME, config.NUM_STEPS
-    )
-    print(f"Центр в конце движения — ({path.end.x1:.9f}, {path.end.x2:.9f})")
+    check_center(solver, center)
 
     # Сохраняем рисунок рядом с программой независимо от папки запуска.
     results = Path(__file__).resolve().parent / "results"
