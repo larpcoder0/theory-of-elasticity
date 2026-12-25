@@ -36,23 +36,11 @@ class FlowPlots:
         y = np.linspace(bottom + 0.35, top - 0.35, 14)
         x1, x2 = np.meshgrid(x, y)
         v1, v2 = self.field.velocity(time, (x1, x2))
-        arrows = ax.quiver(
+        ax.quiver(
             x1, x2, v1, v2, angles="xy", scale_units="xy", scale=18,
             pivot="mid", color=BLUE, width=0.005, minlength=0,
         )
         self.draw_boundary(ax, time)
-        return arrows
-
-    def velocity_fields(self, times):
-        """Сравнить поле скоростей в трёх заданных состояниях."""
-        fig, axes = plt.subplots(1, len(times), figsize=(11, 6.6), layout="constrained")
-        fig.suptitle("Поле скоростей в разные моменты времени", fontsize=16)
-        for ax, time in zip(axes, times):
-            ax.set_title(f"$t = {time:g}$")
-            self.draw_velocity(ax, time)
-        fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center",
-                   frameon=False)
-        return fig
 
     def pair(self, time: float):
         """Показать поле и линии тока при одном и том же времени."""

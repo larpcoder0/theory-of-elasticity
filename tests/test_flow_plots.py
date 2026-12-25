@@ -28,14 +28,16 @@ class FlowPlotTests(unittest.TestCase):
         solver = RungeKutta(cls.field, config.BUTCHER_TABLE)
         cls.motion = Simulation(cls.square, solver, 0, 1, 100)
         cls.plots = FlowPlots(cls.field, cls.motion)
+        cls.pairs = {}
+        for time in config.SNAPSHOT_TIMES:
+            fig = cls.plots.pair(time)
+            cls.addClassCleanup(plt.close, fig)
+            cls.pairs[time] = fig
 
     def test_vectors_and_scale(self):
-        fig = self.plots.velocity_fields(config.SNAPSHOT_TIMES)
-        self.addCleanup(plt.close, fig)
-        self.assertEqual(len(fig.axes), 3)
         scales = []
-        for ax, t in zip(fig.axes, config.SNAPSHOT_TIMES):
-            arrows = ax.collections[0]
+        for t, fig in self.pairs.items():
+            arrows = fig.axes[0].collections[0]
             np.testing.assert_allclose(arrows.U, -t * arrows.X)
             np.testing.assert_allclose(arrows.V, np.cos(2 * t) * arrows.Y)
             self.assertEqual(arrows.angles, "xy")
@@ -43,26 +45,21 @@ class FlowPlotTests(unittest.TestCase):
             scales.append(arrows.scale)
         self.assertEqual(len(set(scales)), 1)
 
-    def test_common_domain_and_moving_boundary(self):
-        fig = self.plots.velocity_fields(config.SNAPSHOT_TIMES)
-        self.addCleanup(plt.close, fig)
-        for ax, t in zip(fig.axes, config.SNAPSHOT_TIMES):
-            self.assertEqual((ax.get_xlim(), ax.get_ylim()), motion_limits(self.motion))
-            self.assertEqual(ax.get_aspect(), 1)
+    def test_moving_boundary_on_both_panels(self):
+        for t, fig in self.pairs.items():
             border = self.motion.boundary_at(t)
             expected = [(p.x1, p.x2) for p in border + [border[0]]]
-            np.testing.assert_allclose(ax.lines[0].get_xydata(), expected)
+            for ax in fig.axes:
+                np.testing.assert_allclose(ax.lines[-1].get_xydata(), expected)
 
-    def test_pair_has_same_limits_scale_and_contour(self):
-        for time in config.SNAPSHOT_TIMES:
-            fig = self.plots.pair(time)
-            self.addCleanup(plt.close, fig)
-            left, right = fig.axes
+    def test_three_pairs_have_common_domain_and_scale(self):
+        self.assertEqual(set(self.pairs), {0.2, 0.6, 1.0})
+        for fig in self.pairs.values():
+            self.assertEqual(len(fig.axes), 2)
             for ax in fig.axes:
                 self.assertEqual((ax.get_xlim(), ax.get_ylim()), motion_limits(self.motion))
                 self.assertEqual(ax.get_aspect(), 1)
-            self.assertGreater(len(right.lines), 1)
-            np.testing.assert_allclose(left.lines[0].get_xydata(), right.lines[-1].get_xydata())
+            self.assertGreater(len(fig.axes[1].lines), 1)
 
     def test_comparison_uses_same_particle_and_time(self):
         path = self.motion.paths[Point(*config.CENTER)]

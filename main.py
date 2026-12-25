@@ -104,7 +104,6 @@ def main():
         "trajectories.png": Visualization.trajectories(square, simulation),
         "deformation.png": Visualization.deformation(simulation),
         "snapshots.png": Visualization.snapshots(simulation, times),
-        "velocity_fields.png": flow.velocity_fields(config.SNAPSHOT_TIMES),
     }
     for time in config.SNAPSHOT_TIMES:
         figures[f"flow_{time:g}.png"] = flow.pair(time)
